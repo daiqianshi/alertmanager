@@ -96,6 +96,45 @@ func (c *Coordinator) loadFromFile() error {
 	if err != nil {
 		return err
 	}
+	// mingwei.liu@hand-china.com: Load Route from DB
+	ret, retWebHook, _ := GetRoute()
+	if len(ret) != 0 {
+		conf.Route.Routes = append(conf.Route.Routes, ret...)
+		// for _, v := range ret {
+		// 	var local = v
+		// 	conf.Route.Routes = append(conf.Route.Routes, local)
+		// }
+	}
+
+	// mingwei.liu@hand-china.com: Load Webhook from DB
+	if len(retWebHook) != 0 {
+		for k, v := range retWebHook {
+			var localKey, localValue = k, v
+			var webhookConfigs []*WebhookConfig = make([]*WebhookConfig, 0, 1)
+
+			// if nil then default Global HTTPConfig
+			if localValue.HTTPConfig == nil {
+				localValue.HTTPConfig = conf.Global.HTTPConfig
+			}
+
+			webhookConfigs = append(webhookConfigs, &localValue)
+			conf.Receivers = append(conf.Receivers, Receiver{
+				Name:           localKey,
+				WebhookConfigs: webhookConfigs,
+			})
+		}
+	}
+
+	// mingwei.liu@hand-china.com: Load Inibit rule from DB
+	inhibit, _ := GetInhibit()
+	if len(inhibit) != 0 {
+		conf.InhibitRules = append(conf.InhibitRules, inhibit...)
+	}
+	// 加载时间段规则
+	timeInterval, _ := GetAlertTimeInterval()
+	if len(timeInterval) > 0 {
+		conf.TimeIntervals = append(conf.TimeIntervals, timeInterval...)
+	}
 
 	c.config = conf
 

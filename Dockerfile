@@ -6,8 +6,8 @@ LABEL org.opencontainers.image.source="https://github.com/prometheus/alertmanage
 
 ARG ARCH="amd64"
 ARG OS="linux"
-COPY .build/${OS}-${ARCH}/amtool       /bin/amtool
-COPY .build/${OS}-${ARCH}/alertmanager /bin/alertmanager
+COPY cmd/amtool/amtool       /bin/amtool
+COPY cmd/alertmanager/alertmanager /bin/alertmanager
 COPY examples/ha/alertmanager.yml      /etc/alertmanager/alertmanager.yml
 
 RUN mkdir -p /alertmanager && \
