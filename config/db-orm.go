@@ -63,23 +63,24 @@ func GetEnvDefault(key string, defVal string) string {
 
 // AlertRoute is alertmanager route struct
 type AlertRoute struct {
-	AlertRouteId       int64
-	AlertRouteCode     string
-	ContinueFlag       bool
-	GroupBy            string
-	GroupWait          int
-	GroupInterval      int
-	RepeatInterval     int
-	TenantId           int64
-	TenantNum          string `gorm:"-"`
-	ParentId           int64
-	SendConfigId       int64
-	SendConfigCode     string `gorm:"-"`
-	ReceiverGroupId    int64
-	ReceiverGroupCode  string `gorm:"-"`
-	Route              *Route
-	MuteTimeInterval   string
-	ActiveTimeInterval string
+	AlertRouteId         int64
+	AlertRouteCode       string
+	ContinueFlag         bool
+	GroupBy              string
+	GroupWait            int
+	GroupInterval        int
+	RepeatInterval       int
+	TenantId             int64
+	TenantNum            string `gorm:"-"`
+	ParentId             int64
+	SendConfigId         int64
+	SendConfigCode       string `gorm:"-"`
+	ReceiverGroupId      int64
+	ReceiverGroupCode    string `gorm:"-"`
+	Route                *Route
+	MuteTimeInterval     string
+	ActiveTimeInterval   string
+	SendResolvedConfigId int64
 }
 
 // AlertMatch match labels
@@ -285,6 +286,13 @@ func getSendConfig(route *AlertRoute) (ret SendConfig) {
 	return
 }
 
+// getSendConfig return resolved config
+func getResolvedSendConfig(route *AlertRoute) (ret SendConfig) {
+	_HmsgDb.Where("temp_server_id = ?", route.SendResolvedConfigId).First(&ret)
+
+	return
+}
+
 // getReceiverConfig return receiver group config
 func getReceiverConfig(route *AlertRoute) (ret ReceiverConfig) {
 	_HmsgDb.Where("receiver_type_id = ?", route.ReceiverGroupId).First(&ret)
@@ -305,6 +313,7 @@ func convertRoute(data []*AlertRoute) ([]*Route, map[string]WebhookConfig, error
 
 		// receiver
 		sendConfig := getSendConfig(v)
+		resolvedSendConfig := getResolvedSendConfig(v)
 		receiverConfig := getReceiverConfig(v)
 		//receiverName := fmt.Sprintf("%d.%s.%s", v.TenantId, sendConfig.MessageCode, receiverConfig.ReceiverCode)
 		receiverName := fmt.Sprintf("%s.%s", tenant.TenantNum, v.AlertRouteCode)
@@ -314,7 +323,7 @@ func convertRoute(data []*AlertRoute) ([]*Route, map[string]WebhookConfig, error
 		// New Webhook
 		if _, ok := retWebhook[receiverName]; !ok {
 			webhookConfig := DefaultWebhookConfig
-			webhookConfig.URL = SecretTemplateURL(fmt.Sprintf("%s?messageCode=%s&receiverGroupCode=%s&tenantId=%d", _WebHookAPI, sendConfig.MessageCode, receiverConfig.ReceiverCode, v.TenantId))
+			webhookConfig.URL = SecretTemplateURL(fmt.Sprintf("%s?messageCode=%s&resolvedMessageCode=%s&receiverGroupCode=%s&tenantId=%d", _WebHookAPI, sendConfig.MessageCode, resolvedSendConfig.MessageCode, receiverConfig.ReceiverCode, v.TenantId))
 			retWebhook[receiverName] = webhookConfig
 		}
 
